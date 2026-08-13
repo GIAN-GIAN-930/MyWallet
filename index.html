@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>お小遣い管理アプリ</title>
+    <style>
+        :root {
+            --primary-color: #008080;
+            --primary-light: #e6f2f2;
+            --bg-color: #f5f7f8;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --income-color: #2e7d32;
+            --expense-color: #c62828;
+            --gray-color: #757575;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background-color: var(--bg-color);
+            padding-bottom: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            margin: 15px 0;
+        }
+
+        .balance-section {
+            background: linear-gradient(135deg, var(--primary-color), #006666);
+            color: white;
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,128,128,0.2);
+        }
+
+        .balance-title {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .balance-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            text-align: center;
+        }
+
+        .balance-item {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 10px 5px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .method-label {
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .amount-display {
+            font-size: 1.1rem;
+            font-weight: bold;
+            word-break: break-all;
+        }
+
+        .sub-amount {
+            font-size: 0.75rem;
+            opacity: 0.85;
+            margin-top: 4px;
+        }
+
+        .closing-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .close-btn, .unclose-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .close-btn { background-color: #ffa726; color: #fff; }
+        .unclose-btn { background-color: #b0bec5; color: #fff; }
+
+        .input-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #555;
+        }
+
+        .radio-tile-group { display: flex; gap: 10px; }
+        .radio-button { flex: 1; position: relative; }
+        .radio-button input[type="radio"] { position: absolute; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+        .radio-tile {
+            display: flex; justify-content: center; align-items: center; padding: 12px;
+            border: 2px solid #ddd; border-radius: 8px; font-weight: bold; font-size: 0.95rem;
+            text-align: center; background-color: white; transition: all 0.2s ease;
+        }
+        .radio-button input[type="radio"]:checked + .radio-tile {
+            border-color: var(--primary-color); background-color: var(--primary-light); color: var(--primary-color);
+        }
+        .type-group .radio-button input[type="radio"]:checked + .radio-tile.type-expense {
+            border-color: var(--expense-color); background-color: #fde8e8; color: var(--expense-color);
+        }
+        .type-group .radio-button input[type="radio"]:checked + .radio-tile.type-income {
+            border-color: var(--income-color); background-color: #edf7ed; color: var(--income-color);
+        }
+
+        input[type="number"], input[type="text"], input[type="date"], select {
+            width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; outline: none;
+        }
+        input[type="number"]:focus, input[type="text"]:focus, input[type="date"]:focus, select:focus {
+            border-color: var(--primary-color);
+        }
+
+        .submit-btn {
+            width: 100%; background-color: var(--primary-color); color: white; border: none;
+            padding: 14px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 15px;
+        }
+
+        /* データ移行・年月選択エリア */
+        .view-control {
+            border-top: 1px dashed #ccc;
+            padding-top: 15px;
+            margin-top: 5px;
+        }
+
+        .migration-box {
+            display: flex; gap: 10px; margin-top: 15px;
+        }
+        .nav-btn {
+            flex: 1; padding: 8px; font-size: 0.8rem; background-color: #fff; border: 1px solid var(--primary-color);
+            color: var(--primary-color); border-radius: 6px; cursor: pointer; font-weight: bold; text-align: center;
+        }
+
+        .history-card {
+            background: var(--card-bg); padding: 20px; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .history-header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;
+            border-bottom: 2px solid var(--primary-light); padding-bottom: 8px;
+        }
+        .history-title { font-size: 1.1rem; font-weight: bold; color: var(--primary-color); }
+        .history-list { list-style: none; max-height: 400px; overflow-y: auto; }
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee; font-size: 0.95rem; }
+        .history-item:last-child { border-bottom: none; }
+        .item-main { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+        .item-memo { font-weight: bold; }
+        .item-meta { font-size: 0.8rem; color: #777; }
+        .method-badge { background-color: #eee; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+        .item-right { display: flex; align-items: center; gap: 15px; }
+        .item-amount { font-weight: bold; font-size: 1.05rem; text-align: right; }
+        .amt-income { color: var(--income-color); }
+        .amt-expense { color: var(--expense-color); }
+        .delete-btn { background: none; border: none; color: #ccc; font-size: 1.2rem; cursor: pointer; padding: 5px; }
+        .empty-message { text-align: center; color: #999; padding: 20px 0; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>お小遣い管理</h1>
+
+    <div class="balance-section">
+        <div class="balance-title">現在の残高 <span id="current-month-badge" style="font-weight:bold;"></span></div>
+        <div class="balance-grid">
+            <div class="balance-item">
+                <div class="method-label">現金</div>
+                <div class="amount-display" id="bal-cash">¥0</div>
+                <div class="sub-amount" id="bal-cash-card">(¥0)</div>
+            </div>
+            <div class="balance-item">
+                <div class="method-label">カード</div>
+                <div class="amount-display" id="bal-card">¥0</div>
+            </div>
+            <div class="balance-item">
+                <div class="method-label">au PAY</div>
+                <div class="amount-display" id="bal-aupay">¥0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="closing-actions">
+        <button class="close-btn" onclick="executeClosing()">【締】</button>
+        <button class="unclose-btn" onclick="cancelClosing()">【締取消】</button>
+    </div>
+
+    <div class="input-card">
+        <form id="tx-form" onsubmit="addTransaction(event)">
+            <div class="form-group">
+                <label for="tx-date">日付</label>
+                <input type="date" id="tx-date" required onchange="handleDateChange()">
+            </div>
+
+            <div class="form-group">
+                <label>種類</label>
+                <div class="radio-tile-group type-group">
+                    <div class="radio-button">
+                        <input type="radio" name="tx-type" value="expense" checked>
+                        <div class="radio-tile type-expense">出金（支出）</div>
+                    </div>
+                    <div class="radio-button">
+                        <input type="radio" name="tx-type" value="income">
+                        <div class="radio-tile type-income">入金（収入）</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>お財布の場所</label>
+                <div class="radio-tile-group">
+                    <div class="radio-button">
+                        <input type="radio" name="tx-method" value="cash" checked>
+                        <div class="radio-tile">現金</div>
+                    </div>
+                    <div class="radio-button">
+                        <input type="radio" name="tx-method" value="card">
+                        <div class="radio-tile">カード</div>
+                    </div>
+                    <div class="radio-button">
+                        <input type="radio" name="tx-method" value="aupay">
+                        <div class="radio-tile">au PAY</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="tx-amount">金額 (円)</label>
+                <input type="number" id="tx-amount" min="1" placeholder="金額を入力" required inputmode="numeric" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label for="tx-memo">内容（メモ）</label>
+                <input type="text" id="tx-memo" placeholder="例：昼食代、お小遣いなど" required autocomplete="on" inputmode="search">
+            </div>
+
+            <button type="submit" class="submit-btn">データを登録する</button>
+        </form>
+
+        <div class="view-control">
+            <div class="form-group">
+                <label for="view-month-select">表示する年月（過去データ参照）</label>
+                <select id="view-month-select" onchange="switchMonthView()">
+                    </select>
+            </div>
+        </div>
+
+        <div class="migration-box">
+            <button class="nav-btn" onclick="exportToCSVFile()">📥 スマホへCSV保存(移行用)</button>
+            <button class="nav-btn" onclick="document.getElementById('import-file').click()">📤 データを復元</button>
+            <input type="file" id="import-file" style="display:none;" accept=".csv" onchange="importFromCSVFile(event)">
+        </div>
+    </div>
+
+    <div class="history-card">
+        <div class="history-header">
+            <span class="history-title" id="history-title-label">これまでの履歴</span>
+        </div>
+        <ul class="history-list" id="history-list"></ul>
+    </div>
+</div>
+
+<script>
+    // データベース全体の構造（年月ごとにCSVデータを管理）
+    let db = {
+        currentMonth: "", // 現在アクティブな入力月 (YYYY-MM)
+        months: {}        // 例: {"2026-07": { balances: {...}, history: [...] }}
+    };
+
+    window.onload = function() {
+        const savedDB = localStorage.getItem('pocket_money_db_v4');
+        if (savedDB) {
+            db = JSON.parse(savedDB);
+        }
+        
+        // 起動時に日付を当日にセットし、現在の入力対象月を決定
+        const now = new Date();
+        const todayStr = now.toISOString().split('T')[0];
+        document.getElementById('tx-date').value = todayStr;
+        
+        const thisMonth = todayStr.substring(0, 7);
+        
+        // 初めての起動、または前月が締められて新しく始める場合
+        if (!db.currentMonth) {
+            db.currentMonth = thisMonth;
+        }
+        
+        initMonthData(db.currentMonth);
+        refreshMonthSelector(db.currentMonth);
+        updateUI(db.currentMonth);
+    };
+
+    function initMonthData(monthKey) {
+        if (!db.months[monthKey]) {
+            // 前月の残高を引き継ぐ処理（現金とau PAY）
+            let initialCash = 0;
+            let initialAuPay = 0;
+            
+            const sortedMonths = Object.keys(db.months).sort();
+            if (sortedMonths.length > 0) {
+                const lastMonthKey = sortedMonths[sortedMonths.length - 1];
+                initialCash = db.months[lastMonthKey].balances.cash;
+                initialAuPay = db.months[lastMonthKey].balances.aupay;
+            }
+
+            db.months[monthKey] = {
+                balances: { cash: initialCash, card: 0, aupay: initialAuPay },
+                history: []
+            };
+        }
+    }
+
+    function resetToToday() {
+        const now = new Date();
+        document.getElementById('tx-date').value = now.toISOString().split('T')[0];
+    }
+
+    function handleDateChange() {
+        // 基本的には入力月(db.currentMonth)のデータに登録されます
+    }
+
+    function updateUI(viewMonth) {
+        const monthData = db.months[viewMonth] || { balances: { cash: 0, card: 0, aupay: 0 }, history: [] };
+        
+        // 残高表示
+        document.getElementById('bal-cash').innerText = '¥' + monthData.balances.cash.toLocaleString();
+        document.getElementById('bal-card').innerText = '¥' + monthData.balances.card.toLocaleString();
+        document.getElementById('bal-aupay').innerText = '¥' + monthData.balances.aupay.toLocaleString();
+
+        // (現金 + カード) の表示
+        // もし選んだ月が【締】の後なら、自動的にカードは0なので現金と同じになります
+        const cashCardTotal = monthData.balances.cash + monthData.balances.card;
+        document.getElementById('bal-cash-card').innerText = `(現金+カード: ¥${cashCardTotal.toLocaleString()})`;
+
+        document.getElementById('current-month-badge').innerText = `[${viewMonth.replace('-','年')}月]`;
+        document.getElementById('history-title-label').innerText = `${viewMonth.replace('-','年')}月の履歴`;
+
+        // 履歴描画
+        const listElement = document.getElementById('history-list');
+        listElement.innerHTML = '';
+
+        if (!monthData.history || monthData.history.length === 0) {
+            listElement.innerHTML = '<li class="empty-message">履歴はまだありません</li>';
+            return;
+        }
+
+        monthData.history.forEach(item => {
+            const li = document.createElement('li');
+            li.className = 'history-item';
+            const methodNames = { cash: '現金', card: 'カード', aupay: 'au PAY', none: 'システム' };
+            let sign = item.type === 'income' ? '+' : (item.type === 'expense' ? '-' : '');
+            let amtClass = item.type === 'income' ? 'amt-income' : (item.type === 'expense' ? 'amt-expense' : '');
+
+            li.innerHTML = `
+                <div class="item-main">
+                    <span class="item-memo">${escapeHtml(item.memo)}</span>
+                    <span class="item-meta">${item.date.replace(/-/g, '/')} <span class="method-badge">${methodNames[item.method]}</span></span>
+                </div>
+                <div class="item-right">
+                    <div class="item-amount ${amtClass}">${sign}¥${item.amount.toLocaleString()}</div>
+                    <button class="delete-btn" onclick="deleteTransaction('${viewMonth}', ${item.id})">×</button>
+                </div>
+            `;
+            listElement.appendChild(li);
+        });
+    }
+
+    function refreshMonthSelector(activeMonth) {
+        const select = document.getElementById('view-month-select');
+        select.innerHTML = '';
+        
+        // 存在する月 + 現在の月をリストアップしてソート
+        const allMonths = new Set(Object.keys(db.months));
+        allMonths.add(db.currentMonth);
+        
+        Array.from(allMonths).sort().reverse().forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m;
+            opt.innerText = m.replace('-', '年') + '月';
+            if (m === activeMonth) opt.selected = true;
+            select.appendChild(opt);
+        });
+    }
+
+    function switchMonthView() {
+        const selectedMonth = document.getElementById('view-month-select').value;
+        updateUI(selectedMonth);
+    }
+
+    function addTransaction(event) {
+        event.preventDefault();
+
+        const dateInput = document.getElementById('tx-date').value;
+        const type = document.querySelector('input[name="tx-type"]:checked').value;
+        const method = document.querySelector('input[name="tx-method"]:checked').value;
+        const amount = parseInt(document.getElementById('tx-amount').value, 10);
+        const memo = document.getElementById('tx-memo').value;
+
+        if (isNaN(amount) || amount <= 0) return;
+
+        // 【重要】常に「現在の現役入力月」のデータストアに書き込みます
+        const targetMonth = db.currentMonth;
+        initMonthData(targetMonth);
+
+        if (type === 'income') {
+            db.months[targetMonth].balances[method] += amount;
+        } else {
+            db.months[targetMonth].balances[method] -= amount;
+        }
+
+        db.months[targetMonth].history.unshift({
+            id: Date.now(),
+            type: type,
+            method: method,
+            amount: amount,
+            memo: memo,
+            date: dateInput
+        });
+
+        saveToLocalStorage();
+        
+        // プルダウンを更新して現在の月に画面を戻す
+        refreshMonthSelector(targetMonth);
+        updateUI(targetMonth);
+
+        document.getElementById('tx-amount').value = '';
+        document.getElementById('tx-memo').value = '';
+        resetToToday();
+    }
+
+    function deleteTransaction(monthKey, id) {
+        if (!confirm('この履歴を削除してよろしいですか？')) return;
+
+        const monthData = db.months[monthKey];
+        if (!monthData) return;
+
+        const idx = monthData.history.findIndex(item => item.id === id);
+        if (idx === -1) return;
+
+        const item = monthData.history[idx];
+        if (item.method === 'none' && item.memo.includes('【締め】')) {
+            alert('締め処理の削除は【締取消】ボタンを使用してください。');
+            return;
+        }
+
+        if (item.type === 'income') {
+            monthData.balances[item.method] -= item.amount;
+        } else if (item.type === 'expense') {
+            monthData.balances[item.method] += item.amount;
+        }
+
+        monthData.history.splice(idx, 1);
+        saveToLocalStorage();
+        updateUI(monthKey);
+    }
+
+    // 【締】ボタン
+    function executeClosing() {
+        const curMonth = db.currentMonth;
+        if (!confirm(`${curMonth.replace('-','年')}月 の残高を締め、カードの金額を0クリアしますか？\n（次回入力時から新しい月のCSVデータが生成されます）`)) return;
+
+        // 締め前の状態をバックアップ（取消用）
+        localStorage.setItem('pocket_money_db_backup', JSON.stringify(db));
+
+        const monthData = db.months[curMonth];
+        const cashAmount = monthData.balances.cash;
+        const aupayAmount = monthData.balances.aupay;
+
+        // 締めログの記録
+        monthData.history.unshift({
+            id: Date.now(),
+            type: 'info',
+            method: 'none',
+            amount: 0,
+            memo: `【締め】現金:¥${cashAmount.toLocaleString()} / au PAY:¥${aupayAmount.toLocaleString()} を繰り越しました`,
+            date: new Date().toISOString().split('T')[0]
+        });
+
+        // カード残高の0クリア（これで現金＋カード＝現金のみになります）
+        monthData.balances.card = 0;
+
+        // 次の月を判定して、現役入力月(currentMonth)を次に進めるフラグを立てる
+        const parts = curMonth.split('-');
+        let nextYear = parseInt(parts[0], 10);
+        let nextMonth = parseInt(parts[1], 10) + 1;
+        if (nextMonth > 12) { nextMonth = 1; nextYear += 1; }
+        const nextMonthKey = `${nextYear}-${String(nextMonth).padStart(2, '0')}`;
+
+        // 次の月のデータ領域を事前作成して残高を引き継ぐ
+        db.months[nextMonthKey] = {
+            balances: { cash: cashAmount, card: 0, aupay: aupayAmount },
+            history: []
+        };
+        db.currentMonth = nextMonthKey;
+
+        saveToLocalStorage();
+        refreshMonthSelector(db.currentMonth);
+        updateUI(db.currentMonth);
+        alert('締め処理が完了しました。カード残高がリセットされ、新月データが用意されました。');
+    }
+
+    // 【締取消】ボタン
+    function cancelClosing() {
+        const backup = localStorage.getItem('pocket_money_db_backup');
+        if (!backup) {
+            alert('取り消せる直前の締めデータがありません。');
+            return;
+        }
+        if (!confirm('直前の締め処理を取り消して元の状態に戻しますか？')) return;
+
+        db = JSON.parse(backup);
+        localStorage.removeItem('pocket_money_db_backup');
+        
+        saveToLocalStorage();
+        refreshMonthSelector(db.currentMonth);
+        updateUI(db.currentMonth);
+        alert('締め処理を取り消しました。');
+    }
+
+    function saveToLocalStorage() {
+        localStorage.setItem('pocket_money_db_v4', JSON.stringify(db));
+    }
+
+    /* =================================================================
+       【機種変更用：CSV形式でのエクスポート/インポート】
+       ================================================================= */
+    function exportToCSVFile() {
+        let csvLines = ["DATA_TYPE,KEY_OR_ID,VAL1,VAL2,VAL3,VAL4,VAL5"];
+        
+        // メタ情報
+        csvLines.push(`META,CURRENT_MONTH,${db.currentMonth},,,,`);
+        
+        // 各月のデータをCSV文字列化
+        Object.keys(db.months).forEach(mKey => {
+            const mData = db.months[mKey];
+            csvLines.push(`MONTH_BAL,${mKey},${mData.balances.cash},${mData.balances.card},${mData.balances.aupay},,`);
+            
+            mData.history.forEach(h => {
+                let safeMemo = h.memo.replace(/"/g, '""');
+                csvLines.push(`MONTH_HIS,${mKey},${h.id},${h.type},${h.method},${h.amount},"${safeMemo}",${h.date}`);
+            });
+        });
+
+        const csvText = csvLines.join("\n");
+        const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvText], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `小遣帳_全データバックアップ.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function importFromCSVFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const text = e.target.result;
+            const lines = text.split("\n");
+            
+            let tempDB = { currentMonth: "", months: {} };
+
+            lines.forEach(line => {
+                if (!line.trim()) return;
+                const parts = line.match(/(".*?"|[^,]+)/g) || [];
+                const clean = parts.map(p => p.replace(/^"|"$/g, '').replace(/""/g, '"'));
+
+                if (clean[0] === "META" && clean[1] === "CURRENT_MONTH") {
+                    tempDB.currentMonth = clean[2];
+                } else if (clean[0] === "MONTH_BAL") {
+                    const mKey = clean[1];
+                    tempDB.months[mKey] = {
+                        balances: { cash: parseInt(clean[2],10)||0, card: parseInt(clean[3],10)||0, aupay: parseInt(clean[4],10)||0 },
+                        history: []
+                    };
+                } else if (clean[0] === "MONTH_HIS") {
+                    const mKey = clean[1];
+                    if (tempDB.months[mKey]) {
+                        tempDB.months[mKey].history.push({
+                            id: parseInt(clean[2], 10),
+                            type: clean[3],
+                            method: clean[4],
+                            amount: parseInt(clean[5], 10),
+                            memo: clean[6],
+                            date: clean[7]
+                        });
+                    }
+                }
+            });
+
+            if (tempDB.currentMonth && Object.keys(tempDB.months).length > 0) {
+                db = tempDB;
+                saveToLocalStorage();
+                refreshMonthSelector(db.currentMonth);
+                updateUI(db.currentMonth);
+                alert("CSVファイルからデータを完全に復元しました！");
+            } else {
+                alert("正しいファイル形式ではありません。");
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+</script>
+
+</body>
+</html>
